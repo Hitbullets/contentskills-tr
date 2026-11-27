@@ -1,15 +1,15 @@
-# ContentSkills video — instructions for coding agents
+# ContentSkills TR — instructions for coding agents
 
-**Setup, first thing.** When the user says "setup", "set me up", "set up contentskills" or "setup blotato/contentskills":
-1. If this folder is not the repository yet, clone it: `git clone https://github.com/blotato/contentskills` and work inside it.
+**Setup, first thing.** When the user says "setup", "set me up", "set up contentskills" or "setup Hitbullets/contentskills-tr":
+1. If this folder is not the repository yet, clone it: `git clone https://github.com/Hitbullets/contentskills-tr` and work inside it.
 2. Check Node 22+, FFmpeg and uv (`node --version`, `ffmpeg -version`, `uv --version`); install what is missing.
 3. Run `npm run setup` (about 2 GB of downloads; safe to run again). It also fetches the example and gallery videos,
    so Git LFS does not need to be installed.
 4. Run `npm run link`, open the address it prints, and tell the user: "Ask me for a video whenever you're ready."
 The details, written for a user who has never used a terminal, are in "Set me up" below.
 
-"setup blotato contentskills" always means this repository (https://github.com/blotato/contentskills), never the older
-`blotato-skills` one, whose skills moved here. Besides the video skills, `skills/` holds the writing skills (content-coach,
+"setup contentskills" always means this fork (https://github.com/Hitbullets/contentskills-tr). If the user explicitly asks
+for `blotato/contentskills`, use the upstream repository; never substitute the older `blotato-skills` repository. Besides the video skills, `skills/` holds the writing skills (content-coach,
 brand-brief, post-writer, post-grader, viral-hooks, repurpose, post-scheduler) and `generate` (paid AI clips through
 kie.ai). A request for "a video" means the local pipeline in this file unless the user asks for AI-generated footage.
 
@@ -382,7 +382,7 @@ styles caption words and `"tone": "light"` darkens captions on light backgrounds
 must stay inside x 35–1045 (945 on the right below y 1160) and y 220–1660 (captions may sit lower than graphics, whose bottom is 1470; the user's preferred caption line is `captions.bottom` in settings, about y 1650 by default, with captions on all the way through). Captions sync: the word being spoken must be
 in the caption on screen, so a phrase must not span a shot cut, and the last word of a shot must end before the cut.
 
-**Voice** (`pipeline/voice.mjs`): free local Kokoro by default. `"provider": "elevenlabs"` needs `ELEVENLABS_API_KEY` in
+**Voice** (`pipeline/voice.mjs`): free local Kokoro by default; it uses English phonemization. For Turkish narration use recorded audio or the optional paid multilingual provider. `"provider": "elevenlabs"` needs `ELEVENLABS_API_KEY` in
 `.env.local` and makes one call per shot with exact word timings; `"speed"` is applied afterwards with ffmpeg
 (ElevenLabs' own speed setting stops at 1.2). `"provider": "recorded"` uses clips already in `voice/` (one long take
 cut per shot at the pauses between lines), for when there is no key. Paid voices cost money: ask first.

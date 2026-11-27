@@ -12,7 +12,7 @@ falling last syllable is quiet): it gets --pad-end (0.22 s) and a softer thresho
 at the word's own end plus --pad-out, ignoring the tail and any movement noise after it.
 In and out points are moved to where the sound actually starts and stops (word times from a
 recogniser are a few hundredths out), padded a little so no word is clipped, then put on whole
-frames. Writes {fps, duration, segments: [{in, out, at, first, last, text}], removed: [...], words: [...]}.
+frames. Writes {fps, duration, segments: [{in, out, inFrame, outFrame, at, first, last, text}], removed: [...], words: [...]}.
 """
 import json, re, subprocess, sys
 from pathlib import Path
@@ -30,13 +30,13 @@ def spans(text):
     return out
 drop_by_hand, keep_by_hand, tight_by_hand = spans(option('--drop', '', str)), spans(option('--keep', '', str)), spans(option('--tight', '', str))
 
-words = json.loads(Path(words_file).read_text())['words']
-norm = [re.sub(r"[^a-z0-9']", '', w['text'].lower()) for w in words]
+words = json.loads(Path(words_file).read_text(encoding='utf-8'))['words']
+norm = [re.sub(r"[^\w']", '', w['text'].lower(), flags=re.UNICODE) for w in words]
 n = len(words)
 reason = [None] * n
 
 # ---- what to drop
-FILLERS = {'um', 'umm', 'uh', 'uhh', 'uhm', 'er', 'erm', 'ah', 'hmm', 'mm', 'mhm'}
+FILLERS = {'um', 'umm', 'uh', 'uhh', 'uhm', 'er', 'erm', 'ah', 'hmm', 'mm', 'mhm', 'eee', 'ıı', 'ııı', 'ıııı', 'ıh'}
 comma = lambda i: 0 <= i < n and words[i]['text'].rstrip().endswith((',', '…', '...'))
 for i in range(n):
     if norm[i] in FILLERS: reason[i] = 'filler'
@@ -56,7 +56,9 @@ while k < len(live):
         # start breaks off mid-clause ("before it finalizes edit, and | before it finalizes anything") or is repeated word for word.
         a, b = [live[j] for j in range(k, hit)], [live[j] for j in range(hit, min(hit + hit - k, len(live)))]
         ends = lambda i: words[i]['text'].rstrip().endswith((',', '.', '!', '?', ';', ':'))
-        if len(b) == len(a) and ends(a[-1]) and ends(b[-1]) and [norm[i] for i in a] != [norm[i] for i in b]: hit = None
+        ends_sentence = lambda i: words[i]['text'].rstrip().endswith(('.', '!', '?', '…'))
+        if any(ends_sentence(i) for i in a[:-1]): hit = None   # never delete a finished earlier sentence as a retake
+        elif len(b) == len(a) and ends(a[-1]) and ends(b[-1]) and [norm[i] for i in a] != [norm[i] for i in b]: hit = None
     if hit:
         for j in range(k, hit): reason[live[j]] = 'stutter' if hit - k == 1 else 'repeated take'
         k = hit
@@ -98,14 +100,14 @@ def offset(t, forward=.6, back=.2, q=None):
 
 # ---- segments
 probe = json.loads(subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=r_frame_rate:format=duration', '-of', 'json', video], capture_output=True, check=True, text=True).stdout)
-num, den = probe['streams'][0]['r_frame_rate'].split('/'); fps = float(num) / float(den); duration = float(probe['format']['duration'])
+num, den = probe['streams'][0]['r_frame_rate'].split('/'); fps = float(num) / float(den); duration = float(probe['format']['duration']); total_frames = max(1, int(round(duration * fps)))
 kept = [i for i in range(n) if not reason[i]]
 if not kept: sys.exit('Nothing left to keep.')
 groups = [[kept[0]]]
 for a, b in zip(kept, kept[1:]):
     joined = b == a + 1 and words[b]['start'] - words[a]['end'] <= GAP
     groups[-1].append(b) if joined else groups.append([b])
-segments, cursor, last_out = [], 0.0, 0.0
+segments, cursor_frames, last_out = [], 0, 0.0
 for group in groups:
     first, last = group[0], group[-1]
     tight = last in tight_by_hand          # the editor's call: no tail after this word, the next take starts right away
@@ -120,17 +122,20 @@ for group in groups:
     t_out = min(duration, np.ceil((end + (PAD_END if final else PAD_OUT)) * fps) / fps)
     if last + 1 < n and not reason[last + 1] and t_out > words[last + 1]['start'] - PAD_IN: t_out = max(t_in + 1 / fps, np.floor((words[last + 1]['start'] - PAD_IN) * fps) / fps)
     if last + 1 < n and reason[last + 1] and t_out > words[last + 1]['start']: t_out = max(t_in + 1 / fps, np.floor(words[last + 1]['start'] * fps) / fps)      # the tail pad must not reach into a dropped word either
+    in_frame = max(0, min(total_frames - 1, int(round(t_in * fps))))
+    out_frame = max(in_frame + 1, min(total_frames, int(round(t_out * fps))))
+    t_in, t_out = in_frame / fps, out_frame / fps
     if segments and t_in - segments[-1]['out'] < MIN_TRIM:      # too little to remove to be worth a jump cut: run on
-        s = segments[-1]; cursor += t_out - s['out']; last_out = t_out
-        s.update({'out': round(float(t_out), 4), 'last': last, 'text': s['text'] + ' ' + ' '.join(words[i]['text'] for i in group if not reason[i])}); continue
-    segments.append({'in': round(float(t_in), 4), 'out': round(float(t_out), 4), 'at': round(cursor, 4), 'first': first, 'last': last, 'text': ' '.join(words[i]['text'] for i in group)})
-    cursor += t_out - t_in; last_out = t_out
+        s = segments[-1]; cursor_frames += out_frame - s['outFrame']; last_out = t_out
+        s.update({'out': t_out, 'outFrame': out_frame, 'last': last, 'text': s['text'] + ' ' + ' '.join(words[i]['text'] for i in group if not reason[i])}); continue
+    segments.append({'in': t_in, 'out': t_out, 'inFrame': in_frame, 'outFrame': out_frame, 'at': cursor_frames / fps, 'first': first, 'last': last, 'text': ' '.join(words[i]['text'] for i in group)})
+    cursor_frames += out_frame - in_frame; last_out = t_out
 
 # ---- pauses hidden inside a kept stretch: measured in the sound, not the word times
 # A quiet run longer than GAP + both pads is cut down to the pads. Runs under 0.15 s are never touched (the closure
 # before a final t/k/ch), and a run after a sentence end keeps the sentence's tail (PAD_END).
 def split_silences(segs):
-    out, cursor = [], 0.0
+    out, cursor_frames = [], 0
     for s in segs:
         pieces, a, t = [], s['in'], s['in']
         run_start = None
@@ -147,8 +152,12 @@ def split_silences(segs):
             t = round(t + .01, 2)
         pieces.append((a, s['out']))
         for p_in, p_out in pieces:
-            out.append({**s, 'in': round(float(p_in), 4), 'out': round(float(p_out), 4), 'at': round(cursor, 4)}); cursor += p_out - p_in
-    return out, cursor
+            in_frame = max(s['inFrame'], min(s['outFrame'], int(round(p_in * fps))))
+            out_frame = max(in_frame, min(s['outFrame'], int(round(p_out * fps))))
+            if out_frame <= in_frame: continue
+            out.append({**s, 'in': in_frame / fps, 'out': out_frame / fps, 'inFrame': in_frame, 'outFrame': out_frame, 'at': cursor_frames / fps})
+            cursor_frames += out_frame - in_frame
+    return out, cursor_frames / fps
 segments, cursor = split_silences(segments)
 for s in segments: s['text'] = ' '.join(words[i]['text'] for i in range(n) if not reason[i] and s['in'] - .02 <= words[i]['start'] < s['out'])
 
@@ -174,5 +183,5 @@ while i < n:
 edges = [0] + [x for s in segments for x in (s['in'], s['out'])] + [duration]
 pauses = [{'from': round(a, 3), 'to': round(b, 3)} for a, b in zip(edges[::2], edges[1::2]) if b - a > .001]
 suspicious = [{'n': i, 'text': w['text'], 'start': w['start'], 'seconds': round(w['end'] - w['start'], 2)} for i, w in enumerate(words) if not reason[i] and w['end'] - w['start'] > .7]
-Path(plan_file).write_text(json.dumps({'fps': fps, 'duration': {'before': round(duration, 3), 'after': round(float(cursor), 3)}, 'settings': {'gap': GAP, 'padIn': PAD_IN, 'padOut': PAD_OUT, 'padEnd': PAD_END}, 'suspicious': suspicious,
-    'segments': segments, 'removed': removed, 'pauses': pauses, 'words': new_words, 'allWords': [{'n': i, 'text': w['text'], 'start': w['start'], 'end': w['end'], 'dropped': reason[i]} for i, w in enumerate(words)]}))
+Path(plan_file).write_text(json.dumps({'fps': fps, 'duration': {'before': round(duration, 3), 'after': round(float(cursor), 6)}, 'settings': {'gap': GAP, 'padIn': PAD_IN, 'padOut': PAD_OUT, 'padEnd': PAD_END}, 'suspicious': suspicious,
+    'segments': segments, 'removed': removed, 'pauses': pauses, 'words': new_words, 'allWords': [{'n': i, 'text': w['text'], 'start': w['start'], 'end': w['end'], 'dropped': reason[i]} for i, w in enumerate(words)]}), encoding='utf-8')

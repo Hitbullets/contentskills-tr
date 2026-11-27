@@ -1,13 +1,13 @@
 {
-  "name": "contentskills",
+  "name": "contentskills-tr",
   "version": "1.0.0",
-  "description": "ContentSkills by Blotato: make and publish content with a coding agent. Short vertical videos (faceless narrated videos and talking-head edits, rendered locally) plus writing skills: brand brief, post writer, grader, hooks, repurpose and scheduling.",
+  "description": "Community fork of ContentSkills with Turkish-ready writing workflows, transcription support, and local short-form video editing.",
   "author": {
-    "name": "Blotato",
-    "url": "https://www.blotato.com"
+    "name": "Hitbullets",
+    "url": "https://github.com/Hitbullets"
   },
-  "homepage": "https://www.blotato.com/contentskills",
-  "repository": "https://github.com/blotato/contentskills",
+  "homepage": "https://github.com/Hitbullets/contentskills-tr",
+  "repository": "https://github.com/Hitbullets/contentskills-tr",
   "license": "AGPL-3.0-only",
   "keywords": [
     "video",

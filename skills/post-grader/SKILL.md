@@ -22,6 +22,10 @@ If the user just pastes a post with no instruction, default to grading it.
 
 ## Workflow
 
+### Language and locale
+
+Grade the post in its own language. Infer the language from the draft unless the user specifies otherwise. Check spelling, grammar, idiom, punctuation, and cultural fit against that language and its intended audience. English templates below describe evaluation patterns; they are not required wording. Do not penalize Turkish or another language for lacking English-style contractions.
+
 ### Step 1: Get the post
 
 The post comes as text inline, or as a file path. If you're invoked by `post-writer`, you'll get the draft directly. If standalone, ask the user for:
@@ -53,8 +57,8 @@ Check these universal rules. Each is pass/fail.
 | Rule | Pass = |
 |------|--------|
 | Em dashes | Zero em dashes anywhere |
-| Contractions | "don't" used over "do not", "you've" over "you have" |
-| Numbers as digits | "5 tips" not "five tips" |
+| Language fit | Natural spelling, grammar, idiom, and punctuation for the selected language |
+| Numbers | Appropriate for the language, platform, and audience |
 | Active voice | No "was created by," "is being done," "has been built" |
 | Filler words | None of: really, very, just, basically, literally, actually, simply |
 | Filler openers | No: "in today's world", "let me tell you", "the truth is", "here's the thing" |
@@ -108,8 +112,8 @@ Rank the 3 changes that would raise the score most. For each:
 | Rule | Pass/Fail | Violation |
 |------|-----------|-----------|
 | Em dashes | ... | ... |
-| Contractions | ... | ... |
-| Numbers as digits | ... | ... |
+| Language fit | ... | ... |
+| Number formatting | ... | ... |
 | Active voice | ... | ... |
 | Filler words | ... | ... |
 | Filler openers | ... | ... |

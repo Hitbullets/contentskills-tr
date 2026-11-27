@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Clean-up edit of a raw talking-head recording, before it becomes a footage project:
-//   node pipeline/cut.mjs <project> <video file> [words.json] [--list] [--gap 0.15] [--pad-end 0.22] [--pad-in 0.07] [--pad-out 0.1] [--drop 12-15,40] [--keep 3-4] [--tight 70] [--lufs -14]
+//   node pipeline/cut.mjs <project> <video file> [words.json] [--list] [--language en|tr] [--model small.en|small] [--gap 0.15] [--pad-end 0.22] [--pad-in 0.07] [--pad-out 0.1] [--drop 12-15,40] [--keep 3-4] [--tight 70] [--lufs -14]
 // 1. Transcribes the recording locally if no word timings are given (pipeline/transcribe.py).
 // 2. Plans the cut (pipeline/cut.py): drops dead air, long pauses, fillers, stutters and repeated
 //    takes (keeping the last one), plus any words the editor names with --drop. --list prints the
@@ -16,11 +16,13 @@
 import {spawnSync} from 'node:child_process';
 import {copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
 import {join, relative, resolve} from 'node:path';
+import {fileURLToPath} from 'node:url';
 import {root} from './check.mjs';
 import {effectsPython, transcribePython, transcribeModels} from './tools.mjs';
 import {houseLufs} from './settings.mjs';
 
 const FADE = .008, HIGHPASS = 'highpass=f=80', CEILING = -1.5, CEILING_MARGIN = 1;
+const isMain = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 // The house level: the user's voice loudness from settings (audio.voiceLufs; default -14, the social-video level), with
 // every phrase levelled first (pipeline/level.py) so a sentence said further from the mic is not quieter.
 const HOUSE = () => houseLufs();   // read when a cut runs, never at import: the dashboard imports this file and must start even with a broken settings file
@@ -31,8 +33,10 @@ export function measureLoudness(file, filters = [], target = '') {
   return JSON.parse(stderr.slice(stderr.lastIndexOf('{'), stderr.lastIndexOf('}') + 1));
 }
 /** Transcribe a recording locally into {words: [{text, start, end}]}. */
-export function transcribe(video, output) {
-  const r = spawnSync(transcribePython(), [join(root, 'pipeline/transcribe.py'), video, output, transcribeModels()], {stdio: ['ignore', 'inherit', 'inherit']});
+export function transcribe(video, output, options = {}) {
+  const args = [join(root, 'pipeline/transcribe.py'), video, output, transcribeModels()];
+  for (const key of ['language', 'model']) if (options[key]) args.push(`--${key}`, options[key]);
+  const r = spawnSync(transcribePython(), args, {stdio: ['ignore', 'inherit', 'inherit']});
   if (r.status !== 0) throw Error('Transcribing failed.');
 }
 
@@ -41,14 +45,14 @@ export function transcribe(video, output) {
  * and the lost words, so the repeated-take and pause rules never see them. Every word longer than 0.7 s gets its
  * stretch (2 s either side) transcribed again on its own; when that hears more words, they replace the old ones.
  * Then cut.py's repeated-take rule can find the false start. Marks the file so it is done once. */
-function refine(source, wordsFile, dir) {
+function refine(source, wordsFile, dir, transcribeOptions) {
   const data = JSON.parse(readFileSync(wordsFile, 'utf8')); if (data.refined) return;
   let words = data.words; const long = words.filter(w => w.end - w.start > .7), wav = join(dir, '.span.wav'), out = join(dir, '.span.json');
   let fixed = 0;
   for (const w of long) {
     const from = Math.max(0, w.start - 2), to = w.end + 2;
     run('ffmpeg', ['-v', 'error', '-y', '-ss', String(from), '-to', String(to), '-i', source, '-vn', '-ac', '1', '-ar', '16000', wav], 'Cutting a stretch to re-check');
-    try { transcribe(wav, out); } catch { continue; }
+    try { transcribe(wav, out, transcribeOptions); } catch { continue; }
     const heard = JSON.parse(readFileSync(out, 'utf8')).words.map(x => ({...x, start: +(x.start + from).toFixed(3), end: +(x.end + from).toFixed(3)}))
       .filter(x => x.start >= from + .3 && x.end <= to - .3);      // the edges of a stretch are heard badly
     if (!heard.length) continue;
@@ -84,7 +88,7 @@ function finishAudio(rough, words, clean, target, dir) {
 // --relevel: redo only the audio of an existing cut (edit/clean.mp4 with edit/words.json): level every phrase and
 // normalise to the house level (or --lufs). The picture and timings do not change, so nothing else needs remapping;
 // run `npm run footage` again after it. The clip it replaces is kept as edit/clean-before-relevel.mp4.
-if (process.argv[1] === new URL(import.meta.url).pathname && process.argv.includes('--relevel')) try {
+if (isMain && process.argv.includes('--relevel')) try {
   const argv = process.argv.slice(2), project = argv.find(a => !a.startsWith('--') && argv[argv.indexOf(a) - 1] !== '--lufs');
   if (!/^[a-z0-9-]+$/.test(project || '')) throw Error('Usage: node pipeline/cut.mjs <project> --relevel [--lufs <LUFS>]');
   const dir = join(root, 'projects', project, 'edit'), clean = join(dir, 'clean.mp4'), keep = join(dir, 'clean-before-relevel.mp4'), rough = join(dir, '.rough.mp4');
@@ -97,17 +101,24 @@ if (process.argv[1] === new URL(import.meta.url).pathname && process.argv.includ
   writeFileSync(edlFile, JSON.stringify(edl, null, 1) + '\n');
   console.log(`Loudness ${before.input_i} LUFS / ${before.input_tp} dBTP  ->  ${after.input_i} LUFS / ${after.input_tp} dBTP\nNext:  npm run footage ${project} projects/${project}/edit/clean.mp4 projects/${project}/edit/words.json`);
 } catch (error) { console.error(error.message); process.exitCode = 1; }
-else if (process.argv[1] === new URL(import.meta.url).pathname) try {
-  const argv = process.argv.slice(2), valued = ['--gap', '--pad-in', '--pad-out', '--drop', '--keep', '--pad-end', '--tight', '--lufs'];
+else if (isMain) try {
+  const argv = process.argv.slice(2), valued = ['--gap', '--pad-in', '--pad-out', '--drop', '--keep', '--pad-end', '--tight', '--lufs', '--language', '--model'];
   const plain = argv.filter((a, i) => !a.startsWith('--') && !valued.includes(argv[i - 1])), [project, video, given] = plain;
   if (!/^[a-z0-9-]+$/.test(project || '') || !video) throw Error('Usage: node pipeline/cut.mjs <project> <video file> [words.json] [--list] [--gap 0.15] [--drop 12-15,40] [--keep 3-4]');
+  for (const flag of ['--language', '--model']) if (argv.includes(flag) && !argv[argv.indexOf(flag) + 1]) throw Error(`${flag} needs a value.`);
+  const transcribeOptions = Object.fromEntries(['language', 'model'].filter(key => argv.includes(`--${key}`)).map(key => [key, argv[argv.indexOf(`--${key}`) + 1]]));
   const source = resolve(video), dir = join(root, 'projects', project, 'edit'), target = Number(argv[argv.indexOf('--lufs') + 1]) || HOUSE();
   mkdirSync(dir, {recursive: true});
   const rawWords = join(dir, 'raw-words.json'), planFile = join(dir, '.plan.json'), rough = join(dir, '.rough.mov'), clean = join(dir, 'clean.mp4');
-  if (given) copyFileSync(resolve(given), rawWords); else if (!existsSync(rawWords)) transcribe(source, rawWords);
-  if (!given) refine(source, rawWords, dir);
+  if (given) copyFileSync(resolve(given), rawWords);
+  else if (!existsSync(rawWords) || Object.keys(transcribeOptions).length) {
+    if (existsSync(rawWords) && Object.keys(transcribeOptions).length) copyFileSync(rawWords, join(dir, 'raw-words.previous.json'));
+    transcribe(source, rawWords, transcribeOptions);
+  }
+  if (!given) refine(source, rawWords, dir, transcribeOptions);
 
-  run(effectsPython(), [join(root, 'pipeline/cut.py'), source, rawWords, planFile, ...argv.filter((a, i) => valued.slice(0, 7).includes(a) || valued.slice(0, 7).includes(argv[i - 1]))], 'Planning the cut');
+  const cutOptions = valued.slice(0, 7);
+  run(effectsPython(), [join(root, 'pipeline/cut.py'), source, rawWords, planFile, ...argv.filter((a, i) => cutOptions.includes(a) || cutOptions.includes(argv[i - 1]))], 'Planning the cut');
   const plan = JSON.parse(readFileSync(planFile, 'utf8')); rmSync(planFile);
   if (argv.includes('--list')) {
     for (const w of plan.allWords) console.log(`${String(w.n).padStart(4)}  ${w.start.toFixed(2).padStart(7)}  ${w.dropped ? `[${w.text}]  <- ${w.dropped}` : w.text}`);
@@ -117,8 +128,8 @@ else if (process.argv[1] === new URL(import.meta.url).pathname) try {
 
   // The cut: every kept segment trimmed on whole frames and joined; a short fade either side of each cut stops clicks.
   const {segments, fps} = plan;
-  const graph = segments.map((s, i) => { const d = s.out - s.in;
-    return `[0:v]trim=start=${s.in}:end=${s.out},setpts=PTS-STARTPTS[v${i}];[0:a]atrim=start=${s.in}:end=${s.out},asetpts=PTS-STARTPTS,afade=t=in:d=${FADE},afade=t=out:st=${(d - FADE).toFixed(4)}:d=${FADE}[a${i}]`; }).join(';')
+  const graph = segments.map((s, i) => { const d = (s.outFrame - s.inFrame) / fps, start = s.inFrame / fps, end = s.outFrame / fps;
+    return `[0:v]trim=start_frame=${s.inFrame}:end_frame=${s.outFrame},setpts=PTS-STARTPTS[v${i}];[0:a]atrim=start=${start.toFixed(8)}:end=${end.toFixed(8)},asetpts=PTS-STARTPTS,afade=t=in:d=${FADE},afade=t=out:st=${(d - FADE).toFixed(6)}:d=${FADE}[a${i}]`; }).join(';')
     + `;${segments.map((_, i) => `[v${i}][a${i}]`).join('')}concat=n=${segments.length}:v=1:a=1[v][a]`;
   console.log(`Cutting ${segments.length} segments · ${plan.duration.before}s -> ${plan.duration.after}s`);
   run('ffmpeg', ['-v', 'error', '-y', '-i', source, '-filter_complex', graph, '-map', '[v]', '-map', '[a]', '-r', String(fps), '-c:v', 'libx264', '-crf', '12', '-preset', 'fast', '-pix_fmt', 'yuv420p', '-c:a', 'pcm_s24le', rough], 'Cutting');
@@ -129,9 +140,10 @@ else if (process.argv[1] === new URL(import.meta.url).pathname) try {
   const wordsTmp = join(dir, '.words.json'); writeFileSync(wordsTmp, JSON.stringify({words: plan.words}));
   const {before, after, levelling} = finishAudio(rough, wordsTmp, clean, target, dir); rmSync(rough); rmSync(wordsTmp);
 
-  writeFileSync(join(dir, 'words.json'), JSON.stringify({source: relative(root, source), transcriber: JSON.parse(readFileSync(rawWords, 'utf8')).transcriber ?? 'supplied', duration: plan.duration.after, words: plan.words}, null, 1) + '\n');
+  const transcript = JSON.parse(readFileSync(rawWords, 'utf8'));
+  writeFileSync(join(dir, 'words.json'), JSON.stringify({source: relative(root, source), transcriber: transcript.transcriber ?? 'supplied', language: transcript.language ?? transcribeOptions.language ?? null, duration: plan.duration.after, words: plan.words}, null, 1) + '\n');
   writeFileSync(join(dir, 'edl.json'), JSON.stringify({source: relative(root, source), output: 'clean.mp4', fps, duration: plan.duration, settings: {...plan.settings, audioFade: FADE, highpassHz: 80, targetLufs: target, truePeakCeiling: CEILING},
-    cuts: segments.slice(1).map(s => s.at), segments: segments.map(s => ({in: s.in, out: s.out, at: s.at, length: Number((s.out - s.in).toFixed(4)), text: s.text})),
+    cuts: segments.slice(1).map(s => s.at), segments: segments.map(s => ({in: s.in, out: s.out, inFrame: s.inFrame, outFrame: s.outFrame, at: s.at, length: Number(((s.outFrame - s.inFrame) / fps).toFixed(6)), text: s.text})),
     removed: plan.removed, pauses: plan.pauses, levelling, audio: {before: numbers(before), after: numbers(after)}}, null, 1) + '\n');
   console.log(`Removed ${(plan.duration.before - plan.duration.after).toFixed(1)}s: ${plan.pauses.length} pauses, ${plan.removed.length} dropped phrase(s)${plan.removed.length ? ' (' + plan.removed.map(r => `${r.reason}: "${r.text}"`).join('; ') + ')' : ''}`);
   if (plan.suspicious?.length) console.log(`Check by ear: ${plan.suspicious.length} word(s) still longer than 0.7 s (a pause or a lost false start may hide there): ${plan.suspicious.map(w => `#${w.n} "${w.text}" at ${w.start.toFixed(2)}s (${w.seconds}s)`).join(', ')}`);

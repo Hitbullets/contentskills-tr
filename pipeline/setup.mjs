@@ -5,7 +5,8 @@
 // - Python environment for effects and transitions (OpenCV, moderngl) -> .tools/venv-effects
 // - Python environment for transcribing footage (faster-whisper) -> .tools/venv-transcribe
 // - The Kokoro voice model (about 380 MB)                -> .tools/voice-models
-// - The Whisper small.en speech model (about 470 MB)     -> .tools/transcribe-models
+// - The default Whisper small.en speech model (about 470 MB) -> .tools/transcribe-models
+//   Turkish transcription uses the multilingual small model on first request.
 // - A headless Chrome for combining video                -> .tools/browser
 // - The example and gallery videos, when the clone only has their Git LFS placeholders
 // Needs `uv` and FFmpeg on PATH. Safe to run again: finished steps are skipped.
@@ -52,7 +53,7 @@ async function media() {
     console.log(`… fetching ${missing.length} videos and sounds (git lfs pull)`);
     if (git('lfs', 'pull').status === 0 && !missing.some(m => placeholder(join(root, m.file)))) { settle(); console.log('✓ example and gallery videos'); return; }
   }
-  const origin = git('remote', 'get-url', 'origin').stdout.trim().match(/github\.com[:/]([^/]+\/[^/]+?)(?:\.git)?$/)?.[1] ?? 'blotato/contentskills';
+  const origin = git('remote', 'get-url', 'origin').stdout.trim().match(/github\.com[:/]([^/]+\/[^/]+?)(?:\.git)?$/)?.[1] ?? 'Hitbullets/contentskills-tr';
   const commit = git('rev-parse', 'HEAD').stdout.trim();
   console.log(`… downloading ${missing.length} videos and sounds (about 450 MB the first time)`);
   let failed = 0;

@@ -1,6 +1,6 @@
 {
   "name": "contentskills",
-  "description": "Make short vertical videos with a coding agent: faceless narrated videos and talking-head edits, rendered locally.",
+  "description": "Turkish-ready content workflows and a local short-form video editing pipeline for AI coding agents.",
   "license": "AGPL-3.0-only",
   "private": true,
   "type": "module",

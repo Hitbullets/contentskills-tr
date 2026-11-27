@@ -1,17 +1,17 @@
 {
-  "name": "contentskills",
+  "name": "contentskills-tr",
   "owner": {
-    "name": "Blotato",
-    "url": "https://www.blotato.com"
+    "name": "Hitbullets",
+    "url": "https://github.com/Hitbullets"
   },
   "plugins": [
     {
-      "name": "contentskills",
+      "name": "contentskills-tr",
       "source": "./",
-      "description": "ContentSkills by Blotato: videos made locally, plus skills for writing, grading, repurposing and scheduling posts."
+      "description": "Community fork with Turkish-ready writing and transcription workflows plus local short-form video editing."
     }
   ],
   "metadata": {
-    "description": "ContentSkills by Blotato: skills for making short vertical videos with a coding agent."
+    "description": "AI agent skills for Turkish-ready content creation and local short-form video editing."
   }
 }

@@ -1,4 +1,4 @@
-"""Stage 1b: narrate a storyboard with the free local Kokoro voice.
+"""Stage 1b: narrate an English storyboard with the free local Kokoro voice.
 Writes projects/<name>/voice/<shot>.wav and voice/voice.json (durations + word timings).
 Run through `npm run voice <project>`; no network or paid call is made.
 """
@@ -11,13 +11,16 @@ from kokoro_onnx import Kokoro
 from phonemizer import phonemize
 
 project, models = Path(sys.argv[1]), Path(sys.argv[2])
-storyboard = json.loads((project / 'storyboard.json').read_text())
+storyboard = json.loads((project / 'storyboard.json').read_text(encoding='utf-8'))
 settings = {'provider': 'kokoro', 'voice': 'af_maple', 'speed': 1.0, **storyboard.get('voice', {})}
 if settings['provider'] != 'kokoro':
     sys.exit(f"Only the local 'kokoro' voice is wired into the pipeline so far (storyboard asks for '{settings['provider']}').")
+language = str(storyboard.get('language') or settings.get('language') or 'en').split('-')[0].lower()
+if language != 'en':
+    sys.exit(f"The bundled Kokoro voice uses English phonemization, not '{language}'. Use recorded narration or the optional multilingual provider.")
 out = project / 'voice'; out.mkdir(exist_ok=True)
 index_file = out / 'voice.json'
-previous = json.loads(index_file.read_text()) if index_file.exists() else {}
+previous = json.loads(index_file.read_text(encoding='utf-8')) if index_file.exists() else {}
 same_voice = all(previous.get(k) == settings[k] for k in ('provider', 'voice', 'speed'))
 
 options = ort.SessionOptions(); options.intra_op_num_threads = 4
@@ -61,5 +64,5 @@ for shot in storyboard['shots']:
     shots[shot['id']] = {'text': text, 'file': file, 'duration': round(duration, 3), 'timing': timing, 'words': words}
     print(f"  {shot['id']}: {duration:.2f}s, {len(words)} words ({timing} timing)", flush=True)
 
-index_file.write_text(json.dumps({**settings, 'shots': shots}, indent=2) + '\n')
+index_file.write_text(json.dumps({**settings, 'shots': shots}, indent=2) + '\n', encoding='utf-8')
 print(f"Narrated {len(shots)} shots with Kokoro {settings['voice']} -> {out.name}/")

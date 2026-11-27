@@ -149,21 +149,22 @@ A recorded clip — a talking head — is a different kind of storyboard: the fo
 time and theme graphics are superimposed on it.
 
 ```sh
-npm run footage <name> <video> [words.json] [--theme <theme>]   # prepare the clip, find the face, write a starter storyboard in that theme
-npm run make <name>                           # -> projects/<name>/out/cut.mp4, with the clip's own audio
+npm run footage -- <name> <video> [words.json] [--theme <theme>]   # prepare the clip, find the face, write a starter storyboard in that theme
+npm run make -- <name>                           # -> projects/<name>/out/cut.mp4, with the clip's own audio
 ```
 
-Without a `words.json` the clip is transcribed locally with faster-whisper (`small.en`, word timings,
-nothing leaves the machine). `npm run transcribe <video> <words.json>` does only that. The format is
+Without a `words.json` the clip is transcribed locally with faster-whisper (`small.en` by default, word timings,
+nothing leaves the machine). `npm run transcribe -- <video> <words.json>` does only that; add `--language tr` to use the multilingual `small` model for Turkish. `npm run footage -- <name> <video> --language tr` uses the same option when it creates the transcript itself. The selected language is saved with the word timings so finished-video QA can compare captions in the matching language. The format is
 `{"words": [{"text", "start", "end"}]}`, seconds.
 
 **A raw recording gets cleaned up first.** `npm run cut` turns the take as shot into a tight clip and
 writes everything into `projects/<name>/edit/`:
 
 ```sh
-npm run cut <name> <raw video> -- --list      # numbered transcript, with what would be dropped
-npm run cut <name> <raw video> [words.json] [-- --drop 12-15,40 --keep 3-4 --gap 0.3]
-npm run footage <name> projects/<name>/edit/clean.mp4 projects/<name>/edit/words.json
+npm run cut -- <name> <raw video> --list      # numbered transcript, with what would be dropped
+npm run cut -- <name> <raw video> [words.json] --language tr   # multilingual Turkish transcription
+npm run cut -- <name> <raw video> [words.json] --drop 12-15,40 --keep 3-4 --gap 0.3
+npm run footage -- <name> projects/<name>/edit/clean.mp4 projects/<name>/edit/words.json
 ```
 
 - **Picture:** dead air at both ends and every pause longer than `--gap` (0.3 s) becomes a jump cut.
@@ -529,7 +530,7 @@ npm run dashboard        # http://localhost:4600/dashboard/ ,  /pipeline/draft/ 
 
 Needs Node 22+, FFmpeg and `uv`. There is no `npm install`. The dashboard and rough drafts work
 without setup; setup adds what narration, transcription, effects and video output need: three Python
-environments, the Kokoro voice model, the Whisper `small.en` speech model and a headless Chrome.
+environments, the Kokoro voice model, the Whisper `small.en` speech model and a headless Chrome. The multilingual `small` model downloads on the first Turkish transcription.
 
 ## Server and editor
 

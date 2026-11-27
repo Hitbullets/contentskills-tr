@@ -1,7 +1,42 @@
-# ContentSkills
+# ContentSkills TR
 
-Complete set of AI agent skills for content creation, including AI video editor, writing scripts, storyboard,
-scheduling to social media, and setting up DM automations to drive sales.
+## Türkçe (TR)
+
+ContentSkills TR, [Blotato ContentSkills](https://github.com/blotato/contentskills) deposunun topluluk fork'udur. Yerel video düzenleme hattına Türkçe konuşma tanıma ve Türkçe içerik üretirken doğal dil kullanımına yönelik yönergeler ekler. Windows'taki bazı video iş akışı sorunları da giderilmiştir.
+
+### Hızlı başlangıç
+
+İçerik üretim asistanınıza şu isteği verin:
+
+```text
+setup https://github.com/Hitbullets/contentskills-tr
+```
+
+Türkçe konuşma tanıma için:
+
+```bash
+npm run transcribe -- "video.mp4" "words.json" --language tr
+```
+
+Kayıttan otomatik transkript alarak konuşma videosunu kesmek için:
+
+```bash
+npm run cut -- "proje-adi" "video.mp4" --language tr
+```
+
+İlk kullanımda çok dilli Whisper `small` modeli indirilir. İngilizce varsayılanı korunur; Türkçe için dili açıkça `tr` olarak seçin. Daha fazla ayrıntı için [dil desteği rehberine](docs/LANGUAGE_SUPPORT.md) bakın.
+
+### Türkçe içerik ve seslendirme
+
+Yazım becerileri kullanıcının istediği dili izler; Türkçe içerikte Türkçe karakterleri, doğal ifade biçimini ve yerel yazım alışkanlıklarını korur. Yerel Kokoro seslendirmesi İngilizce içindir. Türkçe anlatım için kendi kaydettiğiniz sesi kullanabilir veya ücretli ElevenLabs çok dilli sesini, ücretini ve ses seçimini önceden onaylayarak yapılandırabilirsiniz.
+
+### Lisans
+
+Proje kodu yalnızca GNU AGPL sürüm 3 (`AGPL-3.0-only`) ile sunulur; bu fork da aynı lisansı korur. Üçüncü taraf modeller, yazı tipleri, kütüphaneler ve galeri medyası kendi lisans ve kullanım koşullarına tabidir; ayrıntılar için [üçüncü taraf bildirimlerini](THIRD_PARTY_NOTICES.md) inceleyin. Yazılımı ağ üzerinden etkileşimli bir hizmet olarak sunarken AGPLv3 §13'teki kaynak kodu sunma koşulunu da değerlendirin.
+
+## English (EN)
+
+Community fork of [Blotato ContentSkills](https://github.com/blotato/contentskills), with Turkish transcription support, language-aware writing guidance, and Windows video-pipeline fixes. Generated content follows the user's requested language; repository metadata and developer documentation remain in English.
 
 ![100 looks from one take: effects, themes, filters, captions, text, 3D, charts, app UI, transitions and finished reels](gallery/showcase/showcase-16x9.jpg)
 
@@ -26,15 +61,15 @@ GitHub Copilot and more.
 To install it, just tell your AI agent:
 
 ```text
-setup https://github.com/blotato/contentskills
+setup https://github.com/Hitbullets/contentskills-tr
 ```
 
-As a Claude Code plugin: `/plugin marketplace add blotato/contentskills`, then
-`/plugin install contentskills --marketplace blotato/contentskills`
+As a Claude Code plugin: `/plugin marketplace add Hitbullets/contentskills-tr`, then
+`/plugin install contentskills-tr --marketplace Hitbullets/contentskills-tr`
 
 ## How to use it
 
-Open Claude Code in the `~/contentskills` folder and ask. Drag a video into the chat when a prompt needs one.
+Open Claude Code in the `~/contentskills-tr` folder and ask. Drag a video into the chat when a prompt needs one.
 
 | To | Say |
 | --- | --- |
@@ -148,10 +183,10 @@ Browse it all playing live on the dashboard.
 ### Project layout
 
 ```text
-contentskills/
+contentskills-tr/
 ├── AGENTS.md            Instructions for every coding agent. CLAUDE.md and GEMINI.md just import it.
 ├── skills/              The agent skills, one folder each with a SKILL.md (also linked as .claude/skills)
-│   ├── setup/             "setup blotato/contentskills": checks tools, runs npm run setup, opens the dashboard
+│   ├── setup/             "setup Hitbullets/contentskills-tr": checks tools, runs npm run setup, opens the dashboard
 │   ├── make-video/        The video playbook: faceless videos, talking-head edits, storyboards, re-makes
 │   ├── quality-check/     Checks a finished video and keeps fixing it until it passes
 │   ├── generate/          Optional paid AI footage through kie.ai
@@ -198,5 +233,6 @@ Created on your computer, never committed:
 ## License
 
 The code is licensed under the GNU Affero General Public License, version 3 only (`AGPL-3.0-only`); see [LICENSE](LICENSE).
-Fonts, models and other third-party files keep their own licences. The licence covers the code, not the videos you make
-with it, and it gives no rights in media you bring yourself.
+Fonts, models, vendor libraries and other third-party files keep their own licences; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+The code licence does not grant rights to example footage, a person's likeness or voice, trademarks, or media you bring yourself.
+If you modify the software and offer users network access to it, review the source-offer requirement in [AGPLv3 section 13](https://www.gnu.org/licenses/agpl-3.0.html#section13).

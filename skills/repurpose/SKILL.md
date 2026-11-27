@@ -22,6 +22,10 @@ If the input is short (a single idea, under a paragraph), this is the wrong skil
 
 ## Workflow
 
+### Language and locale
+
+Write in the language requested by the user. If none is specified, follow the source and brand brief. Rephrase every output for its audience and platform instead of translating English templates literally. Use natural grammar, idioms, punctuation, and number formats for the chosen language; English-style contractions apply only where that language uses them.
+
 ### Step 1: Load context
 
 1. Look for `brand-brief.md` in the current directory. If it exists, read it — use the voice, audience, CTA, and **Strong Opinion / Wedge** to shape every output. If it's missing, do not block. Repurpose works without a brief. Mention once that running [brand-brief](brand-brief.md) first sharpens the voice, then continue.
@@ -79,10 +83,10 @@ For the top of every post, thread, and script, invoke the [viral-hooks](viral-ho
 
 Every output follows these:
 
-- Contractions always (don't, you've, it's).
+- Natural contractions only where the selected language uses them.
 - Active voice, short sentences.
 - Address the reader as "you."
-- Numbers as digits ("3 tips" not "three tips").
+- Numbers follow the selected language and platform conventions.
 - No em dashes in the post copy.
 - One concrete idea per post.
 - Specific details over generic claims. Pull the real numbers and names from the source.

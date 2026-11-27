@@ -19,6 +19,8 @@ NOTEs; apply, `--done` each, tell the user, stop. If they approve in chat instea
 `npm run make <name>`. `make` refuses without a current approval; any storyboard change after it needs a new one.
 Also stop for things that cost money or publish something, or when the brief is truly ambiguous.
 
+Follow the language the user requests for narration, captions, and on-screen copy. If they do not specify one, use the language of their request and project brief. For Turkish, preserve Turkish spelling and natural phrasing and set `"language": "tr"` in `storyboard.json` so QA uses the matching speech model. The bundled Kokoro voice is English-only; use recorded Turkish audio or the optional paid multilingual voice only after the user approves the cost. See `docs/LANGUAGE_SUPPORT.md` for transcription and voice options.
+
 **Storyboard rounds must be fast (the user's rule).** At the storyboard stage do not render the video: no
 `make --section`, no `qa --preview`, no `frames --scenes`, no frame sheets for every beat. Edit the storyboard, `npm run
 check`, `npm run sketch` if needed, send the link. One still only for a face-placement question. Python picture effects
@@ -126,7 +128,7 @@ npm run make <name>       # check + voice + combine -> out/cut.mp4 (full 1080x19
    sentences the detector missed). It writes `edit/clean.mp4`, `edit/words.json`, `edit/edl.json`. Never skip it:
    `footage` refuses a raw take and `check`/`make` fail without `edit/edl.json` (only `--uncut`, for an already edited
    or few-second clip, skips it).
-   The user wants it tight: every pause over 0.15 s goes (`--gap`, the default), but never the tail of a sentence
+   For Turkish speech, pass `--language tr` to `npm run cut`; the multilingual Whisper model is downloaded on first use. The user wants it tight: every pause over 0.15 s goes (`--gap`, the default), but never the tail of a sentence
    (`--pad-end`, 0.22 s). Whisper hides false starts and pauses inside stretched words, so the cut re-transcribes every
    word over 0.7 s, cuts silences measured in the sound, and prints "Check by ear" for anything still suspicious. Read
    that line before building the storyboard.
@@ -245,8 +247,8 @@ You cannot watch video or hear sound. Look at stills, and say so: ask the user t
 | `npm run voice <name>` | Narrate a shot storyboard locally (free) |
 | `npm run stills <name>` / `npm run mark …` | Review candidates of a shot storyboard without a browser |
 | `npm run cut <name> <raw video> [-- --list \| --drop … --keep …]` | Tighten a raw take; writes `edit/` |
-| `npm run transcribe <video> <words.json>` | Word timings only |
-| `npm run footage <name> <video> [words.json] [--theme <theme>]` | Start a footage project |
+| `npm run transcribe -- <video> <words.json> [--language tr]` | Word timings only; Turkish uses multilingual Whisper |
+| `npm run footage -- <name> <video> [words.json] [--theme <theme>] [--language tr]` | Start a footage project |
 | `npm run frames <name> <seconds…> [-- --sheet --from --to --fps --scale]` | Stills of the finished picture |
 | `npm run approve <name> [-- --status \| --revoke]` | Record the user's approval of the current storyboard (only after they say so) |
 | `npm run make <name> [-- --scale 1] [--section <id\|a-b>] [--no-cache] [--jobs 4]` | Make the video (needs approval), or one section (does not) |

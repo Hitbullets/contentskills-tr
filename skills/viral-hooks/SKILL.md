@@ -21,6 +21,10 @@ You hold a library of 100 proven hook frameworks. When asked for a hook, or when
 
 ## Workflow
 
+### Language and locale
+
+Write hooks in the user's requested language. If they do not specify one, use the language of their request and brand brief. Keep the framework's persuasive structure, but rewrite the wording, idioms, and cultural references for the intended audience instead of translating an English template word for word.
+
 ### Step 1: Get the topic and the angle
 
 You need two things before picking a hook:

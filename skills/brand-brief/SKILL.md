@@ -18,6 +18,10 @@ This skill is the **foundation**. It runs once on day one and gets updated maybe
 
 ## Workflow
 
+### Language and locale
+
+Save the brief in the language the user requests. If they do not specify one, use the language they are speaking and preserve their own wording for the business, audience, and voice. Downstream writing skills follow that language unless the user asks for another one. Do not force English-only voice rules such as contractions onto languages that do not use them.
+
 ### Step 1: Check for existing brief
 
 Look for `brand-brief.md` in the current directory.
@@ -90,12 +94,11 @@ Save to `brand-brief.md` in the current directory:
 ## Voice
 [2-3 voice traits + 5-word self-description if given]
 
-## Universal Voice Rules (apply to every post)
-- Contractions always ("don't" not "do not")
+## Voice Rules (adapt to the requested language)
+- Use contractions only where natural in the selected language
 - Active voice, short sentences
-- Address the reader as "you"
-- Numbers as digits ("3 tips" not "three tips")
-- No em dashes — use commas, periods, or "..."
+- Address the reader directly in a natural form for the selected language
+- Use numbers and punctuation that fit the language, platform, and audience
 - One concrete idea per post, not three
 - Specific details over generic statements
 ```

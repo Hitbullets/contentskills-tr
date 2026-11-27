@@ -20,7 +20,7 @@ def api_key():
     if os.environ.get('ELEVENLABS_API_KEY'): return os.environ['ELEVENLABS_API_KEY'].strip()
     env = ROOT / '.env.local'
     if env.exists():
-        for line in env.read_text().splitlines():
+        for line in env.read_text(encoding='utf-8').splitlines():
             k, _, v = line.partition('=')
             if k.strip().removeprefix('export ').strip() == 'ELEVENLABS_API_KEY': return v.strip().strip('"\'')
     sys.exit('No ElevenLabs key: set ELEVENLABS_API_KEY or add ELEVENLABS_API_KEY=... to .env.local')
@@ -56,13 +56,13 @@ def words_from_alignment(al):
 def main():
     if '--list' in sys.argv: return list_voices()
     project = Path(sys.argv[1])
-    storyboard = json.loads((project / 'storyboard.json').read_text())
+    storyboard = json.loads((project / 'storyboard.json').read_text(encoding='utf-8'))
     s = {'provider': 'elevenlabs', 'speed': 1.0, 'model': 'eleven_multilingual_v2', 'stability': 0.45, 'similarity': 0.8, 'style': 0.2,
          **storyboard.get('voice', {})}
     if not s.get('voice'): sys.exit('storyboard "voice" needs "voice": "<ElevenLabs voice id>" (python pipeline/voice_elevenlabs.py --list)')
     out = project / 'voice'; out.mkdir(exist_ok=True)
     index_file = out / 'voice.json'
-    previous = json.loads(index_file.read_text()) if index_file.exists() else {}
+    previous = json.loads(index_file.read_text(encoding='utf-8')) if index_file.exists() else {}
     keys = ('provider', 'voice', 'model', 'stability', 'similarity', 'style')
     same_voice = all(previous.get(k) == s.get(k) for k in keys)
     speed = float(s['speed'])
@@ -71,13 +71,13 @@ def main():
         text = (shot.get('narration') or '').strip()
         if not text: continue
         raw = out / f"{shot['id']}.raw.json"
-        old = json.loads(raw.read_text()) if raw.exists() else None
+        old = json.loads(raw.read_text(encoding='utf-8')) if raw.exists() else None
         if not (same_voice and old and old.get('text') == text):
             body = {'text': text, 'model_id': s['model'],
                     'voice_settings': {'stability': s['stability'], 'similarity_boost': s['similarity'], 'style': s['style'], 'use_speaker_boost': True}}
             r = call(f"/text-to-speech/{s['voice']}/with-timestamps?output_format=mp3_44100_192", body)
             old = {'text': text, 'audio': r['audio_base64'], 'words': words_from_alignment(r.get('alignment') or r['normalized_alignment'])}
-            raw.write_text(json.dumps(old)); paid += len(text)
+            raw.write_text(json.dumps(old), encoding='utf-8'); paid += len(text)
         # speed up (pitch kept), trim leading/trailing silence lightly, write wav
         file = f"{shot['id']}.wav"
         with tempfile.NamedTemporaryFile(suffix='.mp3') as tmp:
@@ -91,7 +91,7 @@ def main():
             for w, t in zip(words, tokens): w['text'] = t
         shots[shot['id']] = {'text': text, 'file': file, 'duration': round(duration, 3), 'timing': 'model', 'words': words}
         print(f"  {shot['id']}: {duration:.2f}s, {len(words)} words", flush=True)
-    index_file.write_text(json.dumps({**s, 'shots': shots}, indent=2) + '\n')
+    index_file.write_text(json.dumps({**s, 'shots': shots}, indent=2) + '\n', encoding='utf-8')
     print(f"Narrated {len(shots)} shots with ElevenLabs at x{speed} -> {out.name}/  ({paid} characters billed this run)")
 
 

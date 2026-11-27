@@ -16,6 +16,8 @@ npm run qa <name> --json     # the report as JSON
 
 It writes `out/qa.json` (the report) and `out/qa.png` (a contact sheet). Exit code 0 = PASS (warnings allowed), 1 = FAIL. Each problem has a `fix` line.
 
+The caption comparison follows the language recorded in the project's `words.json`. For Turkish projects, keep that file's language metadata accurate and inspect flagged words against the audio; speech-recognition differences are clues for review, not automatic proof that the caption is wrong.
+
 Footage projects write `out/layout.json` on every make: where the face and the caption were on each frame, plus `out/occupancy.json`, a map of where graphics are drawn (5 times a second). That is what lets the caption and graphic checks run. Topic/script videos with no person get the format, audio and picture checks and a warning that placement was not checked; look at the sheet for those.
 After a re-make only the frames whose picture changed are measured again (`out/.layout-frames.json`, keyed like the make's frame cache), and the transcript in `out/heard.json` is reused when the sound is identical (`out/heard-audio.txt`). Delete those two files to force a full re-check.
 

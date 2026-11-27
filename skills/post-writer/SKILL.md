@@ -19,6 +19,10 @@ If the topic is missing, ask. If the platform is missing, ask. Don't fill in def
 
 ## Workflow
 
+### Language and locale
+
+Write in the language the user requests. If they do not specify one, use the language of their request and the brand brief. Keep idioms, word order, punctuation, spelling, and calls to action natural for the target audience. Treat English examples below as frameworks, not copy to translate. Apply rules such as contractions only when the selected language uses them.
+
 ### Step 1: Load context
 
 1. Look for `brand-brief.md` in the current directory. **If missing, automatically invoke the `brand-brief` skill to capture it now.** Don't tell the user to "run brand-brief first" — just walk them through the brief, save it, then continue.
@@ -167,9 +171,9 @@ Each platform rewards a different metric. Pick the CTA that drives THAT metric.
 
 Run this checklist before passing to grader:
 
-- [ ] Contractions used (don't, you've, it's, won't)
+- [ ] Grammar and contractions fit the selected language
 - [ ] Zero em dashes
-- [ ] Numbers written as digits ("5 tips" not "five tips")
+- [ ] Numbers use the selected language's and platform's conventions
 - [ ] Active voice throughout
 - [ ] No "really," "very," "just," "literally," "actually," "basically" — these are filler
 - [ ] No metaphors that aren't earning their keep

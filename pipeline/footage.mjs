@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Start a project from recorded footage (a talking head):
-//   node pipeline/footage.mjs <project> <video file> [words.json] [--theme <theme>]
+//   node pipeline/footage.mjs <project> <video file> [words.json] [--theme <theme>] [--language en|tr] [--model small.en|small]
 // Copies the video in as 1080x1920, finds the face through it, and — if there is no storyboard
 // yet — writes a starter one with the theme's base treatment so a video can be made straight away.
 // Word timings: pass a words.json ({words: [{text, start, end}]}); without one the clip is transcribed
@@ -15,11 +15,19 @@ import {DEFAULT_THEME} from './timeline.js';
 import {transcribe} from './cut.mjs';
 
 try {
-  const args = process.argv.slice(2), themeFlag = args.indexOf('--theme');
-  const theme = themeFlag >= 0 ? args.splice(themeFlag, 2)[1] : DEFAULT_THEME;
+  const args = process.argv.slice(2);
+  const takeValue = flag => {
+    const at = args.indexOf(flag);
+    if (at < 0) return undefined;
+    if (!args[at + 1] || args[at + 1].startsWith('--')) throw Error(`${flag} needs a value.`);
+    return args.splice(at, 2)[1];
+  };
+  const theme = takeValue('--theme') ?? DEFAULT_THEME;
+  const language = takeValue('--language'), model = takeValue('--model');
+  const transcribeOptions = {...(language ? {language} : {}), ...(model ? {model} : {})};
   const uncutFlag = args.indexOf('--uncut'), uncut = uncutFlag >= 0; if (uncut) args.splice(uncutFlag, 1);
   const [project, video, words] = args;
-  if (!/^[a-z0-9-]+$/.test(project || '') || !video) throw Error('Usage: node pipeline/footage.mjs <project> <video file> [words.json] [--theme <theme>] [--uncut]');
+  if (!/^[a-z0-9-]+$/.test(project || '') || !video) throw Error('Usage: node pipeline/footage.mjs <project> <video file> [words.json] [--theme <theme>] [--language en|tr] [--model small.en|small] [--uncut]');
   // The clean-up cut (silences, fillers, false starts, -14 LUFS) comes first: footage takes its clean.mp4, never a raw take.
   // --uncut is only for clips that are already edited or too short to cut; it is recorded in the storyboard.
   const clean = join(root, 'projects', project, 'edit', 'clean.mp4');
@@ -30,7 +38,7 @@ try {
   run('ffmpeg', ['-v', 'error', '-y', '-i', resolve(video), '-vf', 'scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,fps=30', '-c:v', 'libx264', '-crf', '17', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '160k', '-movflags', '+faststart', join(dir, 'footage.mp4')], 'Preparing the footage');
   run(effectsPython(), [join(root, 'pipeline/faces.py'), join(dir, 'footage.mp4'), join(dir, 'faces.json'), join(root, 'library/models/yunet/face_detection_yunet_2026may.onnx')], 'Face detection');
   if (words) copyFileSync(resolve(words), join(dir, 'words.json'));
-  else transcribe(join(dir, 'footage.mp4'), join(dir, 'words.json'));      // locally, with faster-whisper
+  else transcribe(join(dir, 'footage.mp4'), join(dir, 'words.json'), transcribeOptions);      // locally, with faster-whisper
   const faces = JSON.parse(readFileSync(join(dir, 'faces.json'), 'utf8')), file = join(dir, 'storyboard.json');
   // How bright is the picture where the captions sit (a white top, a pale wall)? White letters with no box of their own
   // need a contrast of 3:1, which fails once the background's relative luminance passes 0.3. Measured twice a second on

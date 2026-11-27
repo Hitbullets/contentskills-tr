@@ -23,6 +23,10 @@ If they give you a specific topic AND a platform, skip to `post-writer` directly
 
 ## Workflow
 
+### Language and audience
+
+Follow the user's requested language. If they do not specify one, use the language of their request and the brand brief. Build ideas from the customer's actual context and local audience; do not translate English examples or cultural references literally.
+
 ### Step 1: Check for an existing brand brief
 
 Look for `brand-brief.md` in the current directory.
